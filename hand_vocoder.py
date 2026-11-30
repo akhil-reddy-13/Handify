@@ -1,5 +1,5 @@
-# Handify — hand-controlled music synth
 #!/usr/bin/env python3
+# Handify — hand-controlled music synth
 """Hand Vocoder — right=notes, left=expression."""
 
 from __future__ import annotations
@@ -36,15 +36,26 @@ def list_cameras(max_probe: int = 2) -> list[int]:
 
 
 def screen_size() -> tuple[int, int]:
-    try:
-        import tkinter as tk
-        root = tk.Tk()
-        root.withdraw()
-        w, h = root.winfo_screenwidth(), root.winfo_screenheight()
-        root.destroy()
-        return w, h
-    except Exception:
-        return 1920, 1080
+    """Display size without tkinter (tk + OpenCV crashes on macOS)."""
+    if sys.platform == "darwin":
+        try:
+            import ctypes
+            cg = ctypes.CDLL(
+                "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+            )
+            cg.CGMainDisplayID.restype = ctypes.c_uint32
+            cg.CGDisplayPixelsWide.argtypes = [ctypes.c_uint32]
+            cg.CGDisplayPixelsWide.restype = ctypes.c_size_t
+            cg.CGDisplayPixelsHigh.argtypes = [ctypes.c_uint32]
+            cg.CGDisplayPixelsHigh.restype = ctypes.c_size_t
+            display_id = cg.CGMainDisplayID()
+            w = int(cg.CGDisplayPixelsWide(display_id))
+            h = int(cg.CGDisplayPixelsHigh(display_id))
+            if w > 0 and h > 0:
+                return w, h
+        except OSError:
+            pass
+    return 1920, 1080
 
 
 def parse_args() -> argparse.Namespace:
